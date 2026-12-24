@@ -2,11 +2,12 @@
 name: cd_notify_site
 
 # After a merge that changes a problem type, tell devsecops.vlinder.ca to
-# rebuild, so https://devsecops.vlinder.ca/problems/{slug} follows this
-# repository (push, not pull). The token comes from a GitHub App used for
-# nothing else: Actions read and write, installed only on the site
-# repository; see doc/problem-types.md there. Until its client ID is set, this job
-# is skipped.
+# rebuild its dev environment, so the dev site follows this repository (push,
+# not pull). Prod is never deployed from here: it picks up the newest problem
+# types on its own next deploy. The token comes from a GitHub App used for
+# nothing else: Actions read and write, installed only on the site repository;
+# see doc/problem-types.md there. Until its client ID is set, this job is
+# skipped.
 on:
   push:
     branches: [dev]
@@ -32,10 +33,10 @@ jobs:
           permission-actions: write
 
       # The site always fetches this repository's default branch itself, so
-      # the dispatch carries nothing but the signal.
-      - name: Ask the site to rebuild
+      # the dispatch carries nothing but the signal, and asks for dev only.
+      - name: Ask the site to rebuild dev
         env:
           GH_TOKEN: ${{ steps.token.outputs.token }}
         run: >-
           gh api repos/vln-devsecops/devsecops.vlinder.ca/actions/workflows/cd_deploy_site.yml/dispatches
-          -f ref=dev -f 'inputs[problem_types_updated]=true'
+          -f ref=dev -f 'inputs[environment]=dev' -f 'inputs[problem_types_updated]=true'

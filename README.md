@@ -27,8 +27,11 @@ longer explanation for people. Quote every front-matter value that contains `{{`
 ## Publishing
 
 A merge that changes `problems/` runs `cd_notify_site`, which asks
-`vln-devsecops/devsecops.vlinder.ca` to rebuild; the site then fetches this
-repository's default branch and publishes each file at
-`https://devsecops.vlinder.ca/problems/{slug}`. The setup (a GitHub App used
+`vln-devsecops/devsecops.vlinder.ca` to rebuild its **dev** environment; the
+site then fetches this repository's default branch and publishes each file
+there. Prod, where the type URIs
+`https://devsecops.vlinder.ca/problems/{slug}` live, is never deployed from
+here: it picks up the newest problem types on its next deploy, which stays
+a deliberate choice. The setup (a GitHub App used
 only for that, installed only on the site repository) is in the site's
 `doc/problem-types.md`.
