@@ -1,0 +1,41 @@
+---
+name: cd_notify_site
+
+# After a merge that changes a problem type, tell devsecops.vlinder.ca to
+# rebuild, so https://devsecops.vlinder.ca/problems/{slug} follows this
+# repository (push, not pull). The token comes from a GitHub App used for
+# nothing else: Actions read and write, installed only on the site
+# repository; see doc/problem-types.md there. Until its client ID is set, this job
+# is skipped.
+on:
+  push:
+    branches: [dev]
+    paths:
+      - 'problems/**'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  notify:
+    if: vars.PROBLEMS_DISPATCH_APP_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mint a token for the site repository
+        id: token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.PROBLEMS_DISPATCH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PROBLEMS_DISPATCH_APP_PRIVATE_KEY }}
+          owner: vln-devsecops
+          repositories: devsecops.vlinder.ca
+          permission-actions: write
+
+      # The site always fetches this repository's default branch itself, so
+      # the dispatch carries nothing but the signal.
+      - name: Ask the site to rebuild
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: >-
+          gh api repos/vln-devsecops/devsecops.vlinder.ca/actions/workflows/cd_deploy_site.yml/dispatches
+          -f ref=dev -f 'inputs[problem_types_updated]=true'
